@@ -1,5 +1,7 @@
 # Hueno
 
+> **Disclaimer**: This was mostly made with Claude Code.
+
 Paint by numbers from any photo, with the paints you own. See [docs/DESIGN.md](docs/DESIGN.md).
 
 ```sh
