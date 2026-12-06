@@ -1,0 +1,4 @@
+# Cloudflare Pages, direct upload: `pnpm run deploy`
+name = "hueno"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-06"
