@@ -28,7 +28,7 @@ export async function readProject(): Promise<Record<string, unknown>> {
 }
 
 /** Rejects if storage is full or blocked. */
-export async function writeProject(key: 'photo' | 'settings' | 'guide', value: unknown): Promise<void> {
+export async function writeProject(key: 'photo' | 'settings' | 'guide' | 'layers', value: unknown): Promise<void> {
   const d = await open()
   return new Promise((resolve, reject) => {
     const tx = d.transaction(STORE, 'readwrite')

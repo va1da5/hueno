@@ -73,12 +73,21 @@
   }
 }
 
-/* 1.25 Hz, well under the 3 Hz flash limit; only runs when the user turns it on */
+/* only runs when the user turns it on; speeds (src/blink.ts) stay under the 3 flashes per second limit */
 .blink {
-  animation: blink 0.8s steps(1) infinite;
+  animation: blink var(--blink-period, 1s) steps(1) infinite;
 }
 @keyframes blink {
   50% {
     opacity: 0;
+  }
+}
+/* soft fade: no hard flash, easier on the eyes in long sessions */
+.blink-soft {
+  animation: blink-soft var(--blink-period, 1s) ease-in-out infinite;
+}
+@keyframes blink-soft {
+  50% {
+    opacity: 0.15;
   }
 }

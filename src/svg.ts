@@ -31,21 +31,11 @@ export function guideSvg(r: PipelineResult, widthCm: number, heightCm: number, l
     }
   }
 
-  // fine lines as filled pixel runs, to trace or paint last
-  const lines: string[] = []
-  for (let y = 0; r.lines && y < h; y++) {
-    let start = -1
-    for (let x = 0; x <= w; x++) {
-      const on = x < w && r.lines[y * w + x] === 1
-      if (on && start < 0) start = x
-      else if (!on && start >= 0) { lines.push(`M${start} ${y}h${x - start}v1h${start - x}z`); start = -1 }
-    }
-  }
-
   const pxPerMm = w / (widthCm * 10)
   const texts: string[] = []
   for (let reg = 0; reg < r.regionColor.length; reg++) {
     const [x, y, rad] = r.labels.subarray(reg * 3, reg * 3 + 3)
+    if (rad <= 0) continue // merged away by a patch edit
     const size = Math.min(LABEL_MM[1] * pxPerMm, Math.max(LABEL_MM[0] * pxPerMm, rad * 1.1))
     texts.push(`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size.toFixed(2)}">${r.colors[r.regionColor[reg]].label}</text>`)
   }
@@ -53,7 +43,7 @@ export function guideSvg(r: PipelineResult, widthCm: number, heightCm: number, l
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${widthCm}cm" height="${heightCm}cm" viewBox="0 0 ${w} ${h}">
 <rect width="${w}" height="${h}" fill="white" stroke="${LINE_INK}" stroke-width="${lineWidth * 2}"/>
 <path d="${d.join('')}" fill="none" stroke="${LINE_INK}" stroke-width="${lineWidth}" stroke-linecap="square"/>
-${lines.length ? `<path d="${lines.join('')}" fill="${LINE_INK}"/>\n` : ''}<g font-family='${font}, system-ui, sans-serif' font-weight="300" text-anchor="middle" dominant-baseline="central" fill="${LABEL_INK}">
+<g font-family='${font}, system-ui, sans-serif' font-weight="300" text-anchor="middle" dominant-baseline="central" fill="${LABEL_INK}">
 ${texts.join('\n')}
 </g>
 </svg>

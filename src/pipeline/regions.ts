@@ -70,9 +70,9 @@ export function components(labels: Uint8Array, w: number, h: number): Components
 /**
  * Recolor regions smaller than minArea to the neighbor color they share the
  * longest border with, smallest first. Regions mostly inside `bgMask` use
- * minArea * bgFactor. Mutates labels.
+ * minArea * bgFactor, mostly inside `fineMask` minArea * fineFactor. Mutates labels.
  */
-export function mergeSmall(labels: Uint8Array, w: number, h: number, minArea: number, bgMask?: Uint8Array, bgFactor = 1): void {
+export function mergeSmall(labels: Uint8Array, w: number, h: number, minArea: number, bgMask?: Uint8Array, bgFactor = 1, fineMask?: Uint8Array, fineFactor = 1): void {
   const n = w * h
   const votes = new Uint32Array(256)
   for (let pass = 0; pass < 20; pass++) {
@@ -84,6 +84,12 @@ export function mergeSmall(labels: Uint8Array, w: number, h: number, minArea: nu
         let bg = 0
         for (let k = c.start[r]; k < c.start[r + 1]; k++) bg += bgMask[c.order[k]]
         if (bg * 2 > c.size[r]) limit = minArea * bgFactor
+      }
+      // regions mostly in `fineMask` (painted "more detail") may be smaller
+      if (fineMask && limit === minArea && c.size[r] < minArea) {
+        let fine = 0
+        for (let k = c.start[r]; k < c.start[r + 1]; k++) fine += fineMask[c.order[k]]
+        if (fine * 2 > c.size[r]) limit = minArea * fineFactor
       }
       if (c.size[r] < limit) small.push(r)
     }

@@ -6,7 +6,7 @@ import { guideSvg } from './svg.ts'
 test('guideSvg traces region borders as merged runs and labels each region', () => {
   // 3x2: left column is region 0, the rest region 1
   const r: PipelineResult = {
-    width: 3, height: 2,
+    width: 3, height: 2, layers: [],
     region: Int32Array.from([0, 1, 1, 0, 1, 1]),
     regionColor: Uint8Array.from([0, 1]),
     labels: Float32Array.from([0.5, 1, 1, 2, 1, 1]),

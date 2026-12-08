@@ -126,9 +126,44 @@ test('lines: a thin dark line inside a light area comes back as a line layer in 
   }
   const input = { data, width: w, height: h, palette: null, mixing: 0 as const, numColors: 2, minArea: 100, background: null, smoothing: 0 as const }
   const r = runPipeline({ ...input, lines: 1 })
-  assert.ok(r.lines, 'line layer exists')
-  assert.equal(r.lines![20 * w + 20], 1, 'swallowed line is kept')
-  assert.equal(r.lines![10 * w + 50], 0, 'dark block is a patch, not a line')
-  assert.ok(r.colors[r.lineColor!].hex < '#40', 'line paint is the dark color')
-  assert.equal(runPipeline(input).lines, undefined, 'off by default')
+  const lines = r.layers.find((l) => l.kind === 'lines')
+  assert.ok(lines, 'line layer exists')
+  assert.equal(lines.pixels[20 * w + 20], 1, 'swallowed line is kept')
+  assert.equal(lines.pixels[10 * w + 50], 0, 'dark block is a patch, not a line')
+  assert.ok(lines.colors[0].hex < '#40', 'line paint is the dark color')
+  assert.deepEqual(runPipeline(input).layers, [], 'off by default')
+})
+
+test('highlights: a small light spot on a dark area comes back in the light paint, a light block stays a patch', () => {
+  // 60x40 dark blue, a 3x3 near-white spot at (15, 15), a white block on the right
+  const w = 60, h = 40
+  const data = new Uint8ClampedArray(w * h * 4)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const spot = x >= 14 && x < 17 && y >= 14 && y < 17
+      data.set(spot ? [225, 225, 230, 255] : x >= 45 ? [250, 250, 250, 255] : [20, 30, 70, 255], (y * w + x) * 4)
+    }
+  }
+  const input = { data, width: w, height: h, palette: null, mixing: 0 as const, numColors: 2, minArea: 100, background: null, smoothing: 0 as const }
+  const r = runPipeline({ ...input, highlights: 1 })
+  const hl = r.layers.find((l) => l.kind === 'highlights')
+  assert.ok(hl, 'highlight layer exists')
+  assert.ok(hl.pixels[15 * w + 15] > 0, 'spot is kept')
+  assert.equal(hl.pixels[20 * w + 50], 0, 'light block is a patch, not a highlight')
+  assert.ok(hl.colors[hl.pixels[15 * w + 15] - 1].hex > '#e0', 'highlight paint is the light color')
+})
+
+test('detail mask: "more detail" keeps a speck the size filter would merge, "less detail" merges it', () => {
+  // a 3x3 green speck in the red half: smoothing trims it to 5 px, below minArea 10 but above a quarter of it
+  const data = image().data
+  for (let y = 20; y < 23; y++) for (let x = 15; x < 18; x++) data.set([0, 200, 0, 255], (y * 60 + x) * 4)
+  const base = { width: 60, height: 40, palette: null, mixing: 0 as const, numColors: 3, minArea: 10, background: null, smoothing: 0 as const }
+  const detail = new Uint8Array(60 * 40)
+  for (let y = 18; y < 25; y++) for (let x = 13; x < 20; x++) detail[y * 60 + x] = 1
+  const kept = runPipeline({ ...base, data: data.slice(), detail })
+  const merged = runPipeline({ ...base, data: data.slice() })
+  assert.notEqual(kept.region[21 * 60 + 16], kept.region[21 * 60 + 25], 'more detail: speck is its own patch')
+  assert.equal(merged.region[21 * 60 + 16], merged.region[21 * 60 + 25], 'normal: speck merged')
+  const less = runPipeline({ ...base, data: data.slice(), detail: detail.map((v) => (v ? 2 : 0)) })
+  assert.equal(less.region[21 * 60 + 16], less.region[21 * 60 + 25], 'less detail: merged')
 })
